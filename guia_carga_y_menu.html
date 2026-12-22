@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía de uso: encendido y menú</title>
+<style>
+:root{--bg:#eef0f4;--fg:#15171c;--muted:#5b6070;--card:#fff;--line:#d5d9e2;--ac:#54489a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14151a;--fg:#eceef4;--muted:#9aa0b3;--card:#1e2027;--line:#33363f;--ac:#8b7fe0}}
+:root[data-theme="dark"]{--bg:#14151a;--fg:#eceef4;--muted:#9aa0b3;--card:#1e2027;--line:#33363f;--ac:#8b7fe0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:20px 14px}
+main{width:100%;max-width:820px}
+h1{font-size:1.25rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:.95rem}
+.stage{container-type:inline-size;position:relative;aspect-ratio:800/480;background:#000;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;border:1px solid var(--line)}
+.boot,.menu{position:absolute;inset:0}
+.menu{transform:translateX(100%);background:#000}
+.stage.is-menu .menu{transform:translateX(0)}
+.stage.anim .menu{transition:transform .55s cubic-bezier(.3,.8,.3,1)}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.logo{position:absolute;left:15%;top:18%;width:70%;height:auto}
+.pct{position:absolute;left:31.25%;top:63%;width:37.5%;text-align:center;color:#fff;font-size:3.1cqw;font-weight:600}
+.track{position:absolute;left:31.25%;top:72.7%;width:37.5%;height:2.1%;background:#333;border-radius:2px;overflow:hidden}
+.fill{height:100%;width:0;background:#fff}
+.stage.hint-boot .track{box-shadow:0 0 0 .35cqw rgba(255,255,255,.35)}
+.status{position:absolute;left:18%;top:78.5%;width:64%;text-align:center;color:#fff;font-size:2.5cqw}
+.selector{position:absolute;left:28.875%;top:13.96%;width:42.25%;height:auto;z-index:3;pointer-events:none}
+.node{position:absolute;left:50%;top:26.9%;width:26.625%;padding:0;border:0;background:transparent;transform:translateX(-50%);z-index:1;pointer-events:none}
+.node img{display:block;width:100%;height:auto}
+.node.c{pointer-events:auto;cursor:pointer}
+.pulse{position:absolute;left:50%;top:49%;width:22cqw;height:22cqw;border-radius:50%;border:.55cqw solid #fff;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:5}
+.stage.hint-tap .pulse{animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:translate(-50%,-50%) scale(.92);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.35);opacity:0}}
+.finger{position:absolute;top:58%;left:62%;width:7cqw;height:7cqw;margin:-3.5cqw;border-radius:50%;background:rgba(255,255,255,.35);border:.45cqw solid #fff;opacity:0;pointer-events:none;z-index:6}
+.stage.hint-swipe .finger{animation:swipe 1.9s ease-in-out infinite}
+@keyframes swipe{0%{opacity:0;left:68%;transform:scale(1.15)}15%{opacity:1;left:68%;transform:scale(.9)}75%{opacity:1;left:32%;transform:scale(.9)}100%{opacity:0;left:28%;transform:scale(1.15)}}
+.toast{position:absolute;left:6%;right:6%;bottom:4%;z-index:7;background:rgba(20,20,24,.92);color:#fff;border:1px solid #8b7fe0;border-radius:8px;padding:1.6cqw 2.2cqw;font-size:2.5cqw;text-align:center}
+.toast[hidden]{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:14px;padding:14px 16px}
+.step{color:var(--muted);font-size:.85rem;margin:0 0 2px}
+.panel h2{font-size:1.05rem;margin:0 0 4px}
+.panel p.t{margin:0;max-width:68ch}
+.live{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+.btns{display:flex;gap:10px;margin-top:12px}
+button.nav{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button.nav.p{background:var(--ac);border-color:var(--ac);color:#fff}
+button.nav:focus-visible,button.node:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button.nav:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){
+  .stage.anim .menu,.fill{transition:none}
+  .stage.hint-tap .pulse,.stage.hint-swipe .finger{animation:none;opacity:.75}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Encendido y menú</h1>
+<p class="sub">Recorrido de la pantalla de carga y del menú principal. En el menú también podés deslizar la rueda.</p>
+
+<div class="stage hint-boot" id="stage" aria-label="Pantalla del equipo">
+  <div class="boot" id="boot">
+    <img class="logo" src="efeTEST_1.5/TouchGFX/assets/images/logo.svg" alt="etLAB">
+    <div class="pct" id="pct">0%</div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="status" id="status">Preparando Recursos...</div>
+  </div>
+  <div class="menu" id="menu">
+    <img class="bg" src="efeTEST_1.5/TouchGFX/assets/images/Fondo%202.svg" alt="">
+    <button class="node" type="button" data-i="0"><img alt="Simulación" src="efeTEST_1.5/TouchGFX/assets/images/boton_item_simu.png"></button>
+    <button class="node" type="button" data-i="1"><img alt="Trazador de Curva" src="efeTEST_1.5/TouchGFX/assets/images/boton_item_TC.png"></button>
+    <button class="node" type="button" data-i="2"><img alt="ST10" src="efeTEST_1.5/TouchGFX/assets/images/boton_item_st10.png"></button>
+    <button class="node" type="button" data-i="3"><img alt="Configuración" src="efeTEST_1.5/TouchGFX/assets/images/boton_item_config.png"></button>
+    <img class="selector" src="efeTEST_1.5/TouchGFX/assets/images/selector.png" alt="">
+    <div class="pulse"></div>
+    <div class="finger"></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<div class="panel" aria-live="polite">
+  <p class="step" id="step"></p>
+  <h2 id="ttl"></h2>
+  <p class="t" id="txt"></p>
+  <p class="live" id="live"></p>
+  <div class="btns">
+    <button class="nav" id="prev" type="button">Anterior</button>
+    <button class="nav p" id="next" type="button">Siguiente</button>
+  </div>
+</div>
+</main>
+<script>
+var A = "efeTEST_1.5/TouchGFX/assets/images/";
+var ITEMS = [
+  {name:"Simulación", central:A+"boton_central_simu.png", side:A+"boton_item_simu.png"},
+  {name:"Trazador de Curva", central:A+"boton_central_TC.png", side:A+"boton_item_TC.png"},
+  {name:"ST10", central:A+"boton_central_st10.png", side:A+"boton_item_st10.png"},
+  {name:"Configuración", central:A+"boton_central_config.png", side:A+"boton_item_config.png"}
+];
+var steps = [
+  {scene:"boot", progress:30, h:"Encendido", t:"Al encender el equipo se ve el logo y una barra blanca. El texto dice «Preparando Recursos...» y la barra avanza sola."},
+  {scene:"boot", progress:60, h:"Cargando herramientas", t:"Al pasar el 60 % el texto cambia a «Cargando Herramientas...». No hace falta tocar la pantalla."},
+  {scene:"boot", progress:100, h:"Iniciando", t:"Cerca del 90 % el texto pasa a «Iniciando...». Al llegar a 100 % el equipo espera un instante. El paso siguiente abre el menú."},
+  {scene:"menu", index:0, h:"Menú principal", t:"El menú abre con Simulación en el centro, en violeta. El anillo marca ese modo. A la izquierda se ve Configuración y a la derecha Trazador de Curva, en gris."},
+  {scene:"menu", index:0, hint:"swipe", h:"Deslizá hacia la izquierda", t:"Pasá el dedo de derecha a izquierda sobre la rueda. El modo de la derecha pasa al centro. El sentido contrario vuelve al modo anterior."},
+  {scene:"menu", index:1, hint:"swipe", h:"Trazador de Curva", t:"Trazador de Curva quedó en el centro. Si seguís en el mismo sentido aparecen ST10 y Configuración. Después de Configuración la rueda vuelve a Simulación: no tiene extremos."},
+  {scene:"menu", hint:"tap", h:"Entrar al modo", t:"Tocá el círculo violeta del centro para abrir el modo que está marcado. Si la rueda todavía se está acomodando, el equipo ignora ese toque. Esta guía avisa qué se abriría y se queda en el menú."}
+];
+var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var PITCH = 35.6;
+var idx = 0, step = 0, scene = "boot", progress = 0, animating = false, swiped = false, scroll = 0, wheelDir = 1, raf = 0, wheelRaf = 0, toastT = 0, drag = null;
+var stage = document.getElementById("stage");
+var nodes = stage.querySelectorAll(".node");
+var fill = document.getElementById("fill");
+var pct = document.getElementById("pct");
+var statusEl = document.getElementById("status");
+var toast = document.getElementById("toast");
+
+function wrapDelta(d){
+  d %= 4;
+  if (d > 2) d -= 4;
+  if (d < -2) d += 4;
+  return d;
+}
+function backOut(t){
+  var s = 1.70158;
+  t -= 1;
+  return t * t * ((s + 1) * t + s) + 1;
+}
+function centerOf(s){
+  var best = 0, bestA = 99;
+  for (var k = 0; k < 4; k++){
+    var o = wrapDelta(k - s);
+    var a = Math.abs(o);
+    if (a < bestA - 1e-4){ best = k; bestA = a; }
+    else if (Math.abs(a - bestA) <= 1e-4 && o * wheelDir > 0) best = k;
+  }
+  return best;
+}
+function messageFor(v){
+  if (v >= 90) return "Iniciando...";
+  if (v >= 60) return "Cargando Herramientas...";
+  return "Preparando Recursos...";
+}
+function setProgress(v){
+  progress = v;
+  fill.style.width = v + "%";
+  pct.textContent = v + "%";
+  statusEl.textContent = messageFor(v);
+  if (scene === "boot") document.getElementById("live").textContent = "Pantalla de carga · " + v + " %";
+}
+function animateProgress(to){
+  cancelAnimationFrame(raf);
+  var from = progress, t0 = performance.now(), dur = reduce ? 0 : 650;
+  function frame(now){
+    var k = dur === 0 ? 1 : Math.min(1, (now - t0) / dur);
+    setProgress(Math.round(from + (to - from) * k));
+    if (k < 1) raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+}
+function hideToast(){
+  clearTimeout(toastT);
+  toast.hidden = true;
+}
+function showToast(text){
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(hideToast, 3200);
+}
+function renderWheel(){
+  var c = centerOf(scroll);
+  idx = c;
+  nodes.forEach(function(n, k){
+    var o = wrapDelta(k - scroll);
+    n.style.transform = "translateX(calc(-50% + " + (o * PITCH) + "cqw))";
+    n.classList.toggle("c", k === c);
+    var img = n.querySelector("img");
+    var src = k === c ? ITEMS[k].central : ITEMS[k].side;
+    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+  });
+}
+function updateLive(){
+  document.getElementById("live").textContent = scene === "boot"
+    ? "Pantalla de carga · " + progress + " %"
+    : "Menú · centro: " + ITEMS[idx].name;
+}
+function animateTo(target){
+  cancelAnimationFrame(wheelRaf);
+  var from = scroll;
+  var delta = target - from;
+  wheelDir = delta < 0 ? -1 : 1;
+  if (Math.abs(delta) < 0.001 || reduce){
+    scroll = ((target % 4) + 4) % 4;
+    animating = false;
+    renderWheel();
+    updateLive();
+    return;
+  }
+  animating = true;
+  var t0 = performance.now();
+  function frame(now){
+    var t = Math.min(1, (now - t0) / 600);
+    scroll = from + delta * backOut(t);
+    renderWheel();
+    updateLive();
+    if (t < 1) wheelRaf = requestAnimationFrame(frame);
+    else {
+      scroll = ((Math.round(scroll) % 4) + 4) % 4;
+      animating = false;
+      renderWheel();
+      updateLive();
+    }
+  }
+  wheelRaf = requestAnimationFrame(frame);
+}
+function render(){
+  var s = steps[step];
+  stage.classList.toggle("is-menu", scene === "menu");
+  stage.classList.toggle("hint-boot", s.hint !== "swipe" && s.hint !== "tap" && s.scene === "boot");
+  stage.classList.toggle("hint-swipe", s.hint === "swipe" && scene === "menu");
+  stage.classList.toggle("hint-tap", s.hint === "tap" && scene === "menu");
+  renderWheel();
+  document.getElementById("step").textContent = "Paso " + (step + 1) + " de " + steps.length;
+  document.getElementById("ttl").textContent = s.h;
+  document.getElementById("txt").textContent = s.t;
+  updateLive();
+  document.getElementById("prev").disabled = step === 0;
+  document.getElementById("next").disabled = step === steps.length - 1;
+}
+function enterStep(){
+  var s = steps[step];
+  hideToast();
+  if (s.scene === "boot"){
+    scene = "boot";
+    animateProgress(s.progress);
+    render();
+    return;
+  }
+  var fromBoot = scene !== "menu";
+  cancelAnimationFrame(raf);
+  scene = "menu";
+  if (typeof s.index === "number"){
+    var cur = ((scroll % 4) + 4) % 4;
+    var d = wrapDelta(s.index - cur);
+    if (fromBoot || reduce){
+      cancelAnimationFrame(wheelRaf);
+      scroll = s.index;
+      animating = false;
+    } else if (Math.abs(d) > 0.01){
+      animateTo(scroll + d);
+    }
+  }
+  render();
+}
+function go(d){
+  if (!stage.classList.contains("anim")) stage.classList.add("anim");
+  step = Math.max(0, Math.min(steps.length - 1, step + d));
+  enterStep();
+}
+function move(dir){
+  if (scene !== "menu" || animating) return;
+  wheelDir = dir;
+  animateTo(scroll + dir);
+}
+function onCenterTap(){
+  if (scene !== "menu") return;
+  if (animating){
+    showToast("La rueda se está moviendo. El toque no abre el modo.");
+    return;
+  }
+  showToast("En el equipo se abre " + ITEMS[idx].name + ". Esta guía no entra a esa pantalla.");
+}
+document.getElementById("next").onclick = function(){ go(1); };
+document.getElementById("prev").onclick = function(){ go(-1); };
+stage.addEventListener("pointerdown", function(e){
+  swiped = false;
+  if (scene !== "menu" || animating) return;
+  drag = {x: e.clientX, scroll: scroll, moved: false};
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+});
+stage.addEventListener("pointermove", function(e){
+  if (!drag) return;
+  var dx = e.clientX - drag.x;
+  if (Math.abs(dx) > 6) drag.moved = true;
+  if (!drag.moved) return;
+  swiped = true;
+  wheelDir = dx < 0 ? 1 : -1;
+  scroll = drag.scroll - dx / (stage.clientWidth * PITCH / 100);
+  renderWheel();
+  updateLive();
+});
+function releasedOnCenter(e){
+  var c = nodes[centerOf(scroll)];
+  return c && e.target && (e.target === c || c.contains(e.target));
+}
+function endDrag(e){
+  if (!drag) return;
+  var moved = drag.moved;
+  drag = null;
+  if (moved){
+    swiped = true;
+    animateTo(Math.round(scroll));
+    return;
+  }
+  if (releasedOnCenter(e)) onCenterTap();
+}
+stage.addEventListener("pointerup", function(e){
+  if (scene === "menu" && animating && !drag && releasedOnCenter(e)) onCenterTap();
+  else endDrag(e);
+});
+stage.addEventListener("pointercancel", endDrag);
+document.addEventListener("keydown", function(e){
+  if (e.key === "ArrowRight") go(1);
+  if (e.key === "ArrowLeft") go(-1);
+});
+setProgress(0);
+enterStep();
+</script>
+</body>
+</html>
